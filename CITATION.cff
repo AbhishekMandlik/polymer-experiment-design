@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite this software when using the synthetic optimization study."
+title: "Choosing the next experiment — synthetic polymer optimization"
+type: software
+authors:
+  - family-names: Mandlik
+    given-names: Abhishek
+version: 1.0.0
+license: MIT
