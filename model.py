@@ -6,23 +6,34 @@ from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern
 
 
-GRID = np.linspace(0, 1, 501)
+AXIS = np.linspace(0, 1, 41)
+GRID = np.column_stack([axis.ravel() for axis in np.meshgrid(AXIS, AXIS)])
+TEMPERATURE = (180, 240)
+MFR = (4, 20)
+
+
+def physical(points):
+    return np.asarray(points) * [60, 16] + [180, 4]
+
+
 METHODS = ("Bayesian optimization", "Random sampling", "Latin hypercube")
 
 
 def objective(x):
     """Illustrative property score with competing peaks; no polymer calibration."""
-    x = np.asarray(x)
+    t, m = np.asarray(x).T
     return (
-        0.25
-        + 0.42 * np.exp(-(((x - 0.27) / 0.14) ** 2))
-        + 0.65 * np.exp(-(((x - 0.77) / 0.09) ** 2))
-        + 0.045 * np.sin(14 * x)
-    )
+        28
+        + 25 * np.exp(-(((t - 0.27) / 0.18) ** 2) - ((m - 0.68) / 0.24) ** 2)
+        + 46
+        * np.exp(
+            -(((t - 0.74) / 0.24) ** 2) - ((m - (0.46 - 0.65 * (t - 0.74))) / 0.23) ** 2
+        )
+    ) / 100
 
 
 def initial_design(seed):
-    return qmc.LatinHypercube(d=1, seed=seed).random(3).ravel()
+    return qmc.LatinHypercube(d=2, seed=seed).random(3)
 
 
 def fit_gp(x, y, noise):
@@ -31,12 +42,12 @@ def fit_gp(x, y, noise):
         length_scale=0.15, length_scale_bounds="fixed", nu=2.5
     )
     gp = GaussianProcessRegressor(kernel=kernel, alpha=noise**2 + 1e-9, optimizer=None)
-    gp.fit(np.asarray(x).reshape(-1, 1), np.asarray(y) - 0.5)
+    gp.fit(np.asarray(x).reshape(-1, 2), np.asarray(y) - 0.5)
     return gp
 
 
 def posterior(gp, x):
-    mean, std = gp.predict(np.asarray(x).reshape(-1, 1), return_std=True)
+    mean, std = gp.predict(np.asarray(x).reshape(-1, 2), return_std=True)
     return mean + 0.5, std
 
 
@@ -50,7 +61,9 @@ def expected_improvement(mean, std, incumbent, xi=0.01):
 
 
 def next_trial(method, x, y, seed, budget, noise):
-    available = np.min(np.abs(GRID[:, None] - np.asarray(x)), axis=1) > 1e-6
+    available = (
+        np.min(np.linalg.norm(GRID[:, None] - np.asarray(x), axis=2), axis=1) > 1e-6
+    )
     if not available.any():
         raise ValueError("No unused candidate locations remain.")
     if method == METHODS[0]:
@@ -59,27 +72,28 @@ def next_trial(method, x, y, seed, budget, noise):
         # Posterior incumbent reduces sensitivity to an unusually noisy reading.
         incumbent = posterior(gp, x)[0].max()
         scores = expected_improvement(mean, std, incumbent)
-        return float(GRID[np.argmax(np.where(available, scores, -np.inf))])
+        return tuple(GRID[np.argmax(np.where(available, scores, -np.inf))])
     if method not in METHODS:
         raise ValueError(f"Unknown method: {method}")
     rng = np.random.default_rng(seed + 10000)
     count = budget - 3
     planned = (
-        rng.uniform(size=count)
+        rng.uniform(size=(count, 2))
         if method == METHODS[1]
-        else qmc.LatinHypercube(d=1, seed=seed + 10000).random(count).ravel()
+        else qmc.LatinHypercube(d=2, seed=seed + 10000).random(count)
     )
     # Baseline locations are fixed before receiving any property observations.
     for proposed in planned:
-        if proposed not in x:
-            return float(proposed)
+        point = tuple(proposed)
+        if point not in x:
+            return point
     raise ValueError("The planned experimental budget is exhausted.")
 
 
 def start_run(seed, noise):
     x = initial_design(seed)
     errors = np.random.default_rng(seed + 20000).normal(0, noise, 3)
-    return x.tolist(), (objective(x) + errors).tolist()
+    return list(map(tuple, x)), (objective(x) + errors).tolist()
 
 
 def step(method, x, y, seed, budget, noise):

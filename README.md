@@ -2,11 +2,9 @@
 
 **Abhishek Mandlik · Independent computational demonstration**
 
-Can a Gaussian process guide a small experimental budget toward a high property score more reliably than random or space-filling trials?
+Which combination of molding temperature and material flow gives the strongest part when you have only a few trials?
 
-> All controls, scores and observations are synthetic. Professional experience motivated the question. This independent implementation uses no company data, proprietary recipes or internal software and has no calibrated relationship to a real polymer or manufacturing process.
-
-![Three initial observations and the next proposed experiment](reports/screenshots/experiment.png)
+> All measurements and outcomes are synthetic. This independent study uses no company data, manufacturing recipes or internal software.
 
 ## Run and reproduce
 
@@ -22,37 +20,29 @@ python -m streamlit run app.py
 
 Start with the default seed 42, budget 12 and noise standard deviation 0.02. Advance one experiment, complete the budget, then reveal the hidden function. Select **Run comparison** with ten paired repeats. The downloads contain observations, per-trial regret and the Python source. [Two-minute walkthrough](reports/demo.md)
 
-## What the optimizer sees
+## Inputs and output
 
-Each trial measures a dimensionless property at a normalized recipe setting between 0 and 1. The simulator adds zero-mean Gaussian noise with known standard deviation to
+- **Molding temperature (180–240 °C)** is the simulated process setting.
+- **Melt flow rate (4–20 g/10 min)** represents a choice of material grade. It measures how much material flows through a standard opening in ten minutes under fixed test conditions.
+- **Strength** is an illustrative score displayed in points. The simulator combines two smooth peaks, one of which shifts with temperature, and adds Gaussian measurement noise with known standard deviation.
 
-$$
-f(x)=0.25+0.42e^{-((x-0.27)/0.14)^2}+0.65e^{-((x-0.77)/0.09)^2}+0.045\sin(14x).
-$$
+At a fixed 224 °C, melt flow rates of 6, 12 and 18 g/10 min give noise-free scores of 33.2, 72.9 and 29.9 points. This deliberately constructed example shows an intermediate peak and illustrates why the best combination must be explored.
 
-Each method starts from the same three Latin hypercube observations and receives the same sequence of measurement errors per seed. Random and Latin hypercube baselines preplan their remaining trials in the continuous domain. The latter stratifies the remaining budget separately from the initial design.
+## How the comparison works
 
-Bayesian optimization updates the GP posterior after each observation. The prior mean is 0.5, with Matérn 5/2 covariance, variance 0.16 and length scale 0.15. The diagonal adds the known noise variance and a numerical jitter of 10⁻⁹. Hyperparameters stay fixed. Let d be posterior mean minus the highest posterior mean at a sampled location minus 0.01. With latent standard deviation s, standard normal density φ and cumulative distribution Φ, the acquisition is
+Each method starts with the same three trials and receives the same sequence of measurement errors per seed. A Gaussian process estimates the strength surface. The Bayesian strategy chooses each next pair by maximizing Expected Improvement on a 41 × 41 grid. It uses a fixed Matérn 5/2 kernel with unitless length scale 0.15, variance 0.16 and prior mean 0.5, after scaling inputs and scores. The incumbent is the highest posterior mean among sampled settings, with a 0.01 improvement offset. Random sampling and Latin hypercube sampling plan their remaining trials before observing the scores.
 
-$$
-EI=d\Phi(d/s)+s\phi(d/s).
-$$
+## Measured results
 
-As s approaches zero, EI approaches max(d, 0). Selection maximizes EI over unused positions on a 501-point grid. This incumbent heuristic simplifies noisy optimization. The posterior band is pointwise uncertainty about the latent score conditional on the fixed prior.
-
-## Measured comparison
-
-Twelve trials, noise SD 0.02 and seeds 42–51. Simple regret is the grid maximum minus the best noise-free score among locations tried so far, floored at zero. Lower is better. Hidden truth is available only to the simulator, evaluator and optional chart.
+Twelve trials, two points of measurement noise (standard deviation), and ten paired runs using seeds 42–51. Regret is the difference between the best score on the grid and the best noise-free score at a visited setting, floored at zero. Lower is better.
 
 | Strategy | 25th percentile | Median final regret | 75th percentile |
 |---|---:|---:|---:|
-| Bayesian optimization | 0 | 0 | 0.000034 |
-| Random sampling | 0.029623 | 0.085763 | 0.188004 |
-| Latin hypercube | 0.001660 | 0.018057 | 0.047487 |
+| Bayesian optimization | 2.32 points | 4.82 points | 13.28 points |
+| Random sampling | 2.32 points | 3.55 points | 10.37 points |
+| Latin hypercube | 1.83 points | 6.92 points | 10.82 points |
 
-![Paired comparison of simple regret](reports/screenshots/comparison.png)
-
-The grid-based optimizer often reached the reference maximum. Zero regret also includes continuous locations that exceed the grid maximum. The bands describe the middle half of runs. Ten seeds, one smooth function, one control and a fixed prior limit generalization. The gap between strategies cannot establish savings in physical experiments. Simple regret measures the best location visited, even when noise prevents the experimenter from identifying it.
+Random sampling had the lowest median regret for this simulator and budget. The ranges overlap strongly. Ten runs on one synthetic response surface cannot establish a general ranking or quantify physical trial savings.
 
 ## References
 
@@ -62,7 +52,7 @@ The grid-based optimizer often reached the reference maximum. Zero regret also i
 
 ## Authorship and licensing
 
-Abhishek Mandlik developed the research question and project brief. OpenAI Codex assisted with implementation, tests, experiment execution and documentation. The quantitative findings come from executed synthetic experiments. [Citation metadata](CITATION.cff)
+Abhishek Mandlik developed the research question and project brief. AI tools assisted with implementation, tests, experiment execution and documentation. The quantitative findings come from executed synthetic experiments. [Citation metadata](CITATION.cff)
 
 The proposed [MIT license](LICENSE) covers this project's original code, documentation and synthetic outputs. It permits reuse, modification and commercial redistribution with the copyright and permission notices intact. It provides no warranty. [MIT terms](https://opensource.org/license/mit)
 

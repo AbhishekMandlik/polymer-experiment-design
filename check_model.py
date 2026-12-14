@@ -19,7 +19,7 @@ def check():
                 x, y = step(method, x, y, 42, 8, noise)
             assert len(x) == len(y) == 8
             assert len(set(x)) == 8
-            assert all(0 <= value <= 1 for value in x)
+            assert np.all((np.asarray(x) >= 0) & (np.asarray(x) <= 1))
             assert np.isfinite(y).all()
     first = benchmark(8, 0.02, range(2))
     second = benchmark(8, 0.02, range(2))

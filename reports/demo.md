@@ -1,21 +1,17 @@
-# Choosing the next experiment · Two-minute walkthrough
+# Polymer Experiment Design · Two-minute walkthrough
 
-**0:00–0:20 · Open the default run**
+**0:00–0:25 · Inputs and output**
 
-I'm Abhishek Mandlik. My professional work raised a question about experimental design. When every trial costs time, how do we choose the next setting? I built this independent simulation to compare three strategies on the same budget. Every recipe setting and property score here is synthetic.
+Suppose we want to mold a stronger plastic part and have only twelve trials. We choose two inputs: the molding temperature and the material grade, represented by melt flow rate. Melt flow rate describes how readily the plastic flows under fixed test conditions. For each pair, the simulator returns a synthetic strength score.
 
-**0:20–0:45 · Point to the observations and the band**
+**0:25–0:50 · Strength response**
 
-These three points are the initial trials. The horizontal axis is a single normalized recipe control. Higher scores are better. The curve is a Gaussian process estimate of the underlying response. The band shows how uncertain that estimate is under the chosen prior. A future measurement also has noise.
+The first chart estimates strength across both inputs. Each dot is a completed trial, and the diamond marks the next pair. The second chart holds temperature fixed. At 224 degrees Celsius, the simulated score rises as flow rate moves from six to twelve, then falls as it moves to eighteen. We can reveal the hidden curve to check how closely the model has learned this pattern.
 
-**0:45–1:08 · Advance one trial, then complete the budget**
+**0:50–1:20 · Run a trial**
 
-The dotted line marks the next proposal. Expected Improvement weighs how much a setting might improve the current estimate against the probability that it will. Watch how the estimate changes after one observation. Now I'll finish the twelve trials and reveal the two peaks that were hidden from the optimizer.
+Click Run next experiment. The simulator returns a noisy strength reading at the suggested pair. The model updates its estimate and proposes a new pair. Bayesian optimization balances two goals: trying settings expected to score well and investigating settings whose scores are still uncertain.
 
-**1:08–1:40 · Run the ten-seed comparison**
+**1:20–2:00 · Compare strategies**
 
-For each seed, all three strategies start with identical observations and share the same noise sequence. Regret measures how far the best setting visited falls short of the reference grid maximum. Median final regret was zero for Bayesian optimization, about 0.018 for Latin hypercube sampling and 0.086 for random sampling. The bands show the middle half of the runs.
-
-**1:40–2:00 · Return to the response curve**
-
-Zero here means reaching the grid benchmark. One smooth function cannot tell us how many real trials we would save. This study uses no proprietary recipes or company data. OpenAI Codex assisted with software, tests and documentation.
+All strategies get the same three initial observations, the same noise sequence for each seed, and the same twelve-trial budget. In this run, random sampling had a median gap to the benchmark of 3.55 points, compared with 4.82 for Bayesian optimization and 6.92 for Latin hypercube sampling. The ranges overlap. These results illustrate experimental design on one simulated response surface. Physical experiments would be needed to validate any manufacturing conclusion.
