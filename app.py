@@ -44,9 +44,7 @@ st.markdown(
     '<div class="kicker">Experimental design &nbsp; / &nbsp; Polymer optimization</div>',
     unsafe_allow_html=True,
 )
-st.caption(
-    "Abhishek Mandlik · Independent computational study · AI tools assisted with software, tests and documentation."
-)
+st.caption("Abhishek Mandlik · Independent computational study")
 st.title("Choosing the next experiment")
 st.markdown(
     '<div class="note">This independent demonstration uses simulated process settings, material grades and strength measurements. Professional experience motivated the question. No company data, internal software or proprietary recipes are used. The results have no calibrated relationship to a real polymer or manufacturing process.</div>',
