@@ -1,5 +1,11 @@
 # Choosing the next experiment
 
+![Median final regret across three sampling strategies](https://abhishekmandlik.github.io/polymer-preview.png)
+
+**Benchmark takeaway:** Random sampling had the lowest median regret in the 12-trial synthetic study. The result ranges overlap across strategies.
+
+[Open the Streamlit demo](https://polymer-experiment-design-hmmulxsh3vc9tauxrencmu.streamlit.app/).
+
 **Abhishek Mandlik · Independent computational demonstration**
 
 Which combination of molding temperature and material flow gives the strongest part when you have only a few trials?
